@@ -31,3 +31,13 @@ an authorization code (Supabase consumes it), so web deletions skip revocation.
 
 Test with a throwaway account only (see `rls-testing-via-db-query.md` for the
 rolled-back pattern). Never run it against a real account.
+
+## Trigger functions must pin search_path
+The auth service deletes the user with `search_path = auth`. A trigger function
+on a table the delete cascades into fails with "relation does not exist" if it
+names a table without a schema and has no `SET search_path`. This broke deletion
+for every account with list items (2026-11-24); fixed by
+`20261124120000_trigger_functions_search_path.sql`. New trigger functions need
+`SET search_path = public`. A deletion test run as `postgres` does not catch
+this: add `set local search_path = auth` before the delete, and give the
+throwaway account items.

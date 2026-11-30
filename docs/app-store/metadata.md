@@ -6,7 +6,15 @@ update this file in the same change, then paste the new text into App Store
 Connect with the next version. Promotional Text is the only field that can be
 changed without submitting a version.
 
-Last synced with App Store Connect: 2026-11-20 (version 1.0, build 144).
+Last synced with App Store Connect: 2026-11-25 (version 1.0, build 145).
+
+Version 1.0 was approved and released on 2026-11-30, available in all 175
+countries and regions.
+
+## App Store Link
+https://apps.apple.com/app/id6760205400
+
+Apple ID: 6760205400
 
 ## App Name
 Gather Lists
@@ -117,22 +125,49 @@ Year then owner; Apple adds the © symbol.
 
 ## App Review sign-in
 Demo account `review@gatherlists.com`. It signs in by typing its password as the
-sign-in code; no email is sent. Review Notes text:
+sign-in code; no email is sent. Review Notes text (4,000 character limit; the
+sections answer Apple's Guideline 2.1 information request of 2026-11-21):
 
 ```text
-Gather Lists signs in with an emailed one-time code instead of a password. Because you cannot receive that email, the demo account below accepts a fixed sign-in code.
+SCREEN RECORDING
+https://photos.icloud.com/shared/album/05e9kujaUbAK4ZPxOO7TF5NRg
+Recorded on a physical iPhone running the latest iOS with this build. It shows launch, account registration, sign-in, the main features, the subscription purchase, and account deletion.
 
-How to sign in:
+SIGNING IN
+Gather Lists signs in with an emailed one-time code instead of a password. Because you cannot receive that email, the demo account accepts a fixed sign-in code.
 1. Open the app, tap "Continue with Email" and enter: review@gatherlists.com
 2. Tap "Email Me a Sign-In Code". No email is sent for this account.
-3. On the next screen, type the fixed code into the "Sign-in code" field: [PASSWORD]
+3. Type the fixed code into the "Sign-in code" field: [PASSWORD]
 4. Tap "Sign In".
+The fixed code contains letters, so that screen shows a full keyboard for this account. Please do not use "Sign in with Apple" or a passkey, as those create a separate, empty account.
 
-The fixed code contains letters, so that screen shows a full keyboard for this account. Please do not use "Sign in with Apple" or a passkey, as those would create a separate, empty account.
+PURPOSE AND AUDIENCE
+Gather Lists is for households and small groups who shop, cook and plan together. It replaces separate list, recipe and meal planning apps and scattered text messages with shared lists that stay in sync: grocery, to-do, packing, wish, guest and project lists, a recipe box, and a weekly meal plan whose ingredients can be added to a grocery list.
 
-The Gather Lists Pro subscription is under Settings > Gather Lists Pro > Upgrade to Pro.
+MAIN FEATURES
+The demo account has sample data in every area.
+- Lists tab: open a list, add or check off items, search, use the "..." menu to sort, organize and share.
+- Recipes tab: open a recipe, start cook mode, add ingredients to a list, or add a recipe from the "..." menu.
+- Plan tab: the weekly meal plan (Gather Lists Pro).
+- Settings: profile, passkeys, appearance, subscription, connected apps.
+- Subscription: Settings > Gather Lists Pro > Upgrade to Pro. Pro unlocks the meal plan, online recipe search, cook mode and recipe tags, and removes the monthly limits on image lookups and recipe imports.
+- Account deletion: Settings > Delete Account, at the bottom. Please do not delete the demo account, as its sample data cannot be restored.
 
-Account deletion is under Settings > Delete Account, at the bottom of the screen. Please do not delete the demo account while reviewing, as its sample data cannot be restored.
+USER CONTENT
+There is no public content, feed, search or profile. Lists, recipes and meal plans are private and are only visible to people the owner invites by email address. The owner can remove a person at any time from the share screen, which ends that person's access.
+
+EXTERNAL SERVICES
+- Supabase: database, authentication, file storage, server functions
+- Apple: Sign in with Apple, push notifications, In-App Purchase (StoreKit), and the on-device language model for reading recipe text and suggesting tags. No third-party AI service is used.
+- Resend: sign-in and invitation emails
+- Spoonacular: online recipe search
+- Walmart, Open Food Facts, Spoonacular, SerpAPI: product image lookup
+
+REGIONAL DIFFERENCES
+The app works the same in every region. It is in English. The on-device recipe helpers appear only on devices where Apple Intelligence is available.
+
+REGULATED CONTENT
+The app does not operate in a regulated industry. Recipe and product data comes from the providers above through their APIs.
 ```
 
 ## What's New in This Version
