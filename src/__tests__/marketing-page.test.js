@@ -277,6 +277,16 @@ describe('marketing page (public/index-marketing.html)', () => {
     }
   });
 
+  it('has a scroll timeline step for each feature slide', () => {
+    htmlContent = readFileSync(marketingPagePath, 'utf-8');
+    expect(htmlContent).toContain('<ol class="hero-timeline" id="heroTimeline"');
+    for (let i = 1; i <= 4; i++) {
+      expect(htmlContent).toContain(`<li class="hero-timeline-item" data-step="${i}">`);
+    }
+    const steps = htmlContent.match(/<button type="button" class="hero-timeline-step">/g) || [];
+    expect(steps.length).toBe(4);
+  });
+
   it('offers the web app next to the download buttons', () => {
     htmlContent = readFileSync(marketingPagePath, 'utf-8');
     const matches = htmlContent.match(/<a class="hero-cta-secondary" href="\/app">Open web app<\/a>/g) || [];
