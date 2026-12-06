@@ -13,14 +13,21 @@ opens the web app.
 An invite link can be tapped before the shared list has reached the app (stale cache, realtime
 missed the `list_shares` insert while backgrounded). Both sides keep the link pending until the
 list shows up. iOS also refetches a few times (`ListBrowserView.waitForLinkedList`) and shows
-a toast if it never appears, e.g. signed in with a different email. Last-list restore is
-skipped while a link is pending, otherwise the old list flashes first.
+a toast if it never appears, e.g. signed in with a different email.
+
+## Last-list restore races the link on a cold start
+
+`navigateToList` empties the path and appends 0.1s later. On a cold start (or the first time the
+Lists tab is created) the `activeListId` restore handler fires inside that window, sees an empty
+path and pushes the last-viewed list on top of the linked one. `hasRequestedLinkedList` turns
+restore off for good once any link or notification has asked for a list. Guarding only on
+"a link is still pending" is not enough. Always test links against a terminated app.
 
 Before this, the email linked to bare `/app` and iOS ignored `https` URLs in `onOpenURL`, so an
 invite always landed on the last-viewed list.
 
 ## Universal links only work from a real tap
 
-`xcrun simctl openurl <device> "https://gatherlists.com/app/list/<id>"` does route through the
-app when the associated domain is installed; pasting the URL into Safari's address bar does not.
+`xcrun simctl openurl <device> "https://gatherlists.com/app/list/<id>"` routes straight to the
+app (checked on the iOS 27 simulator); pasting the URL into Safari's address bar does not.
 Email click tracking (Resend) would also break it by wrapping the link in a redirect.

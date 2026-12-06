@@ -14,6 +14,9 @@ struct ListBrowserView: View {
     @State private var navigationPath = NavigationPath()
     @State private var pendingDeepLinkId: UUID?
     @State private var linkedListTask: Task<Void, Never>?
+    // Once a link or notification has asked for a list, last-list restore must not
+    // push the old list on top of it.
+    @State private var hasRequestedLinkedList = false
     // Remembers whether the user left off inside a list detail (vs the browser),
     // so a relaunch restores the same screen.
     @AppStorage("gather.listDetailOpen") private var listDetailOpen = true
@@ -182,10 +185,10 @@ struct ListBrowserView: View {
                   let vm = viewModel,
                   vm.allLists.contains(where: { $0.id == newId }),
                   navigationPath.count == 0,
-                  pendingDeepLinkId == nil,
+                  !hasRequestedLinkedList,
                   notificationService.pendingListId == nil
             else { return }
-            navigateToList(id: newId)
+            navigateToList(id: newId, isRestoringLastList: true)
         }
         .onChange(of: navigationPath.count) { _, newCount in
             // Track whether a list detail is open so the choice survives relaunch.
@@ -369,7 +372,10 @@ struct ListBrowserView: View {
         }
     }
     
-    private func navigateToList(id: UUID) {
+    private func navigateToList(id: UUID, isRestoringLastList: Bool = false) {
+        if !isRestoringLastList {
+            hasRequestedLinkedList = true
+        }
         guard let vm = viewModel,
               let list = vm.allLists.first(where: { $0.id == id }) else {
             if pendingDeepLinkId != id {
