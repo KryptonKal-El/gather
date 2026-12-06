@@ -322,4 +322,22 @@ describe('ShoppingList — Category Group Left Bar (S-1 & S-2)', () => {
       expect(nestedGroups.length).toBe(0);
     });
   });
+
+  describe('Highlighting a just-added row', () => {
+    it('highlights and scrolls to the flagged row only', () => {
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+
+      const { container } = renderWithProviders(
+        <ShoppingList {...defaultProps} highlightedItemIds={new Set(['item-2'])} onHighlightDone={vi.fn()} />,
+      );
+
+      const highlighted = container.querySelectorAll('[class*="itemHighlighted"]');
+      expect(highlighted).toHaveLength(1);
+      expect(highlighted[0]).toHaveAttribute('data-item-id', 'item-2');
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      delete Element.prototype.scrollIntoView;
+    });
+  });
 });

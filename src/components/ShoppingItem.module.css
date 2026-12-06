@@ -633,7 +633,21 @@
   animation: restoreHighlight 1s ease-out 0.2s forwards;
 }
 
-/* Soft highlight on a quantity that was just merged up from a re-added duplicate. */
+/* Row highlight for an item just added from a previously used item or merged into. */
+@keyframes rowHighlight {
+  0%, 35% {
+    background-color: var(--primary-tint-hover);
+  }
+  100% {
+    background-color: var(--bg-card);
+  }
+}
+
+.itemHighlighted .item {
+  animation: rowHighlight 1.6s ease-out forwards;
+}
+
+/* Soft highlight on the quantity of a highlighted row. */
 @keyframes qtyBump {
   0%, 25% {
     color: var(--primary);
