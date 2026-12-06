@@ -39,8 +39,8 @@ export const MobileListDetail = ({
   onSortSelect,
   restoredItemIds = null,
   onRestoreAnimationDone = null,
-  quantityBumpedItemIds = null,
-  onQuantityBumpDone = null,
+  highlightedItemIds = null,
+  onHighlightDone = null,
   onNavigateToSettings = null,
   claimContext = null,
   onToggleRevealClaims = null,
@@ -288,8 +288,8 @@ export const MobileListDetail = ({
           onClearChecked={onClearChecked}
           restoredItemIds={restoredItemIds}
           onRestoreAnimationDone={onRestoreAnimationDone}
-          quantityBumpedItemIds={quantityBumpedItemIds}
-          onQuantityBumpDone={onQuantityBumpDone}
+          highlightedItemIds={highlightedItemIds}
+          onHighlightDone={onHighlightDone}
           onNavigateToSettings={onNavigateToSettings}
         />
         {canEdit && <Suggestions suggestions={suggestions} onAdd={onAddItem} collapsible />}
@@ -411,8 +411,8 @@ MobileListDetail.propTypes = {
   onSortSelect: PropTypes.func.isRequired,
   restoredItemIds: PropTypes.instanceOf(Set),
   onRestoreAnimationDone: PropTypes.func,
-  quantityBumpedItemIds: PropTypes.instanceOf(Set),
-  onQuantityBumpDone: PropTypes.func,
+  highlightedItemIds: PropTypes.instanceOf(Set),
+  onHighlightDone: PropTypes.func,
   onNavigateToSettings: PropTypes.func,
   claimContext: PropTypes.object,
   onToggleRevealClaims: PropTypes.func,

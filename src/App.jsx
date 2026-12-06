@@ -122,7 +122,7 @@ export const App = () => {
   }, []);
   const [desktopRecipeFormId, setDesktopRecipeFormId] = useState(null);
   const [restoredItemIds, setRestoredItemIds] = useState(new Set());
-  const [quantityBumpedItemIds, setQuantityBumpedItemIds] = useState(new Set());
+  const [highlightedItemIds, setHighlightedItemIds] = useState(new Set());
   const [showOnlineSearch, setShowOnlineSearch] = useState(false);
   const [onlinePreviewRecipe, setOnlinePreviewRecipe] = useState(null);
   const [saveRecipeDetail, setSaveRecipeDetail] = useState(null);
@@ -189,23 +189,17 @@ export const App = () => {
     const result = await actions.addItem(activeList.id, name, storeId, template);
     if (!result?.itemId) return;
     if (result.merged) {
-      // Item was already on the list: its quantity was bumped. Highlight the row's quantity,
-      // scroll it into view, and confirm with a soft toast.
-      setQuantityBumpedItemIds((prev) => new Set(prev).add(result.itemId));
       showToast({ message: 'Quantity updated', variant: 'success', durationMs: 2000 });
-      requestAnimationFrame(() => {
-        document.querySelector(`[data-item-id="${result.itemId}"]`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    } else if (result.quantity !== 1) {
-      // Fresh add (e.g. from a suggestion) carrying a non-default quantity: flash the quantity
-      // so the set amount is noticed. No toast — nothing was merged.
-      setQuantityBumpedItemIds((prev) => new Set(prev).add(result.itemId));
+    }
+    // Point out where the row landed when it was merged into an existing item or reused from a
+    // previously used item; the row scrolls itself into view when it highlights.
+    if (result.merged || template) {
+      setHighlightedItemIds((prev) => new Set(prev).add(result.itemId));
     }
   };
 
-  const handleQuantityBumpDone = useCallback((itemId) => {
-    setQuantityBumpedItemIds((prev) => {
+  const handleHighlightDone = useCallback((itemId) => {
+    setHighlightedItemIds((prev) => {
       const next = new Set(prev);
       next.delete(itemId);
       return next;
@@ -645,8 +639,8 @@ export const App = () => {
                  onSortSelect={handleSortSelect}
                  restoredItemIds={restoredItemIds}
                  onRestoreAnimationDone={handleRestoreAnimationDone}
-                 quantityBumpedItemIds={quantityBumpedItemIds}
-                 onQuantityBumpDone={handleQuantityBumpDone}
+                 highlightedItemIds={highlightedItemIds}
+                 onHighlightDone={handleHighlightDone}
                  onNavigateToSettings={handleNavigateToSettings}
                  claimContext={claimContext}
                />
@@ -956,8 +950,8 @@ export const App = () => {
                   onClearChecked={handleClearChecked}
                   restoredItemIds={restoredItemIds}
                   onRestoreAnimationDone={handleRestoreAnimationDone}
-                  quantityBumpedItemIds={quantityBumpedItemIds}
-                  onQuantityBumpDone={handleQuantityBumpDone}
+                  highlightedItemIds={highlightedItemIds}
+                  onHighlightDone={handleHighlightDone}
                   onNavigateToSettings={handleNavigateToSettings}
                 />
                 {activeList.canEdit && <Suggestions suggestions={suggestions} onAdd={handleAddItem} />}

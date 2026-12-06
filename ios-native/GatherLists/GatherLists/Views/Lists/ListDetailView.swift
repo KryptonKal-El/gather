@@ -27,6 +27,7 @@ struct ListDetailView: View {
     @State private var isCheckedCollapsed = false
     @State private var revealTargetItemId: UUID?
     @State private var highlightedItemId: UUID?
+    @State private var addedHighlightItemId: UUID?
     @State private var showClearCheckedAlert = false
     
     // Notification sheet state
@@ -541,6 +542,12 @@ struct ListDetailView: View {
                 }
                 detailViewModel?.lastAddedItemId = nil
             }
+            .onChange(of: detailViewModel?.rowHighlightItemId) { _, newId in
+                guard let newId else { return }
+                addedHighlightItemId = newId
+                detailViewModel?.rowHighlightItemId = nil
+            }
+            .task(id: addedHighlightItemId) { await playAddedHighlight() }
             .task(id: revealTargetItemId) {
                 guard let targetId = revealTargetItemId else { return }
                 // Lets a just-expanded section lay out its rows before scrolling to one.
@@ -559,8 +566,7 @@ struct ListDetailView: View {
                 revealTargetItemId = nil
             }
             .onChange(of: detailViewModel?.quantityBumpedItemId) { _, newId in
-                // Fires when a quantity highlight starts (id set), not when it clears (nil). Only a
-                // merge also shows the toast; a fresh add with a non-default quantity highlights only.
+                // Fires when a quantity highlight starts (id set), not when it clears (nil).
                 if newId != nil, detailViewModel?.quantityBumpShowsToast == true {
                     toastController.show("Quantity updated", variant: .success)
                 }
@@ -714,6 +720,17 @@ struct ListDetailView: View {
     
     // MARK: - Level 1 Header
     
+    /// Briefly tints the row of an item just added from a previously used item or merged into,
+    /// then fades it out.
+    private func playAddedHighlight() async {
+        guard let targetId = addedHighlightItemId else { return }
+        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.2)) { highlightedItemId = targetId }
+        try? await Task.sleep(for: .seconds(1.5))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.6)) { highlightedItemId = nil }
+        addedHighlightItemId = nil
+    }
+
     // Persists collapse/expand state per list so it's remembered across visits.
     /// Picks up the item a tapped notification points at once it is loaded in this list:
     /// expands whatever section hides it, then hands it to the list to scroll and highlight.
