@@ -171,4 +171,12 @@ The app does not operate in a regulated industry. Recipe and product data comes 
 ```
 
 ## What's New in This Version
+Version 1.0.1 (build 147 uploaded to TestFlight 2026-12-18, not yet submitted):
+
+```
+• Shake to undo now works in your lists. Cross off, delete or clear items by mistake, then shake your iPhone to bring them back.
+```
+
+Version 1.0:
+
 Introducing Gather Lists: shared grocery lists that sort themselves, recipes, weekly meal planning, and lists for packing, guests, wishes and to-dos. Available on iPhone and iPad.
