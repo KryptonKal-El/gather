@@ -10,7 +10,6 @@ struct ListDetailView: View {
     let shareSortConfig: [String]?
     
     @Environment(AuthViewModel.self) private var authViewModel
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
     @Environment(ToastController.self) private var toastController
@@ -18,6 +17,10 @@ struct ListDetailView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var detailViewModel: ListDetailViewModel?
+    // Owned by the view rather than taken from the environment: UIKit only offers its
+    // own shake-to-undo prompt while a text field is first responder, so the list
+    // presents the prompt itself (see `shakeToUndo`).
+    @State private var undoManager = UndoManager()
     @State private var shareCount: Int = 0
     @State private var itemName: String = ""
     @State private var selectedStoreId: UUID?
@@ -260,6 +263,7 @@ struct ListDetailView: View {
                 listType: list.type
             )
         }
+        .shakeToUndo(undoManager)
         .alert(isWishListType ? "Clear received items?" : "Clear crossed items?", isPresented: $showClearCheckedAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Clear", role: .destructive) {
@@ -2058,7 +2062,6 @@ struct ListDetailView: View {
     // MARK: - Undo Registration
     
     private func registerDeleteUndo(for item: Item) {
-        guard let undoManager else { return }
         undoManager.registerUndo(withTarget: UndoHelper.shared) { _ in
             Task { @MainActor in
                 await self.detailViewModel?.restoreItem(item)
@@ -2068,7 +2071,7 @@ struct ListDetailView: View {
     }
     
     private func registerClearCheckedUndo(for items: [Item]) {
-        guard let undoManager, !items.isEmpty else { return }
+        guard !items.isEmpty else { return }
         undoManager.registerUndo(withTarget: UndoHelper.shared) { _ in
             Task { @MainActor in
                 await self.detailViewModel?.restoreItems(items)
@@ -2082,6 +2085,54 @@ struct ListDetailView: View {
 /// NSObject target for UndoManager since SwiftUI views are value types.
 final class UndoHelper: NSObject {
     static let shared = UndoHelper()
+}
+
+extension Notification.Name {
+    /// Posted when the device is shaken while no text field is being edited.
+    static let deviceDidShake = Notification.Name("GatherListsDeviceDidShake")
+}
+
+extension UIWindow {
+    /// Forwards shakes to SwiftUI. A shake during text editing is left to the
+    /// system so its built-in "Undo Typing" prompt keeps working.
+    open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        super.motionEnded(motion, with: event)
+        guard motion == .motionShake, !hasTextInputFirstResponder(in: self) else { return }
+        NotificationCenter.default.post(name: .deviceDidShake, object: nil)
+    }
+
+    private func hasTextInputFirstResponder(in view: UIView) -> Bool {
+        if view.isFirstResponder { return view is UITextInput }
+        return view.subviews.contains { hasTextInputFirstResponder(in: $0) }
+    }
+}
+
+/// Offers to undo the most recent action when the device is shaken.
+private struct ShakeToUndoModifier: ViewModifier {
+    let undoManager: UndoManager
+
+    @State private var isPromptPresented = false
+    @State private var promptTitle = ""
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in
+                guard UIAccessibility.isShakeToUndoEnabled, undoManager.canUndo else { return }
+                promptTitle = undoManager.undoMenuItemTitle
+                isPromptPresented = true
+            }
+            .alert(promptTitle, isPresented: $isPromptPresented) {
+                Button("Undo") { undoManager.undo() }
+                Button("Cancel", role: .cancel) { }
+            }
+    }
+}
+
+extension View {
+    /// Shows an undo prompt for `undoManager` when the device is shaken.
+    func shakeToUndo(_ undoManager: UndoManager) -> some View {
+        modifier(ShakeToUndoModifier(undoManager: undoManager))
+    }
 }
 
 /// Gift-claim status and actions for one wish-list item. Givers can claim, change how
