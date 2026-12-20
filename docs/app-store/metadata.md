@@ -26,7 +26,11 @@ Grocery, recipes & meal plans
 Primary: Food & Drink. Secondary: Productivity.
 
 ## Promotional Text (170 chars max)
-Shared grocery lists that sort by store, a weekly meal plan built from your own recipes, and wish lists, guest lists and packing lists in one place.
+Holiday ready: wish lists where family can claim gifts without spoiling the surprise, guest lists with RSVPs, and a meal plan that fills your grocery list.
+
+Holiday copy, set in App Store Connect on 2026-12-01. The year-round text it replaced:
+
+> Shared grocery lists that sort by store, a weekly meal plan built from your own recipes, and wish lists, guest lists and packing lists in one place.
 
 ## Keywords (100 chars max)
 shopping,shared,planner,packing,todo,reminders,pantry,family,wish,gift,rsvp,guest,party,checklist

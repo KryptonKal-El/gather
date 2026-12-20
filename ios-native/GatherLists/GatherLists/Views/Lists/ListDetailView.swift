@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import Supabase
 import Realtime
 
@@ -15,6 +16,7 @@ struct ListDetailView: View {
     @Environment(ToastController.self) private var toastController
     @Environment(NotificationService.self) private var notificationService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestReview) private var requestReview
     
     @State private var detailViewModel: ListDetailViewModel?
     // Owned by the view rather than taken from the environment: UIKit only offers its
@@ -271,6 +273,7 @@ struct ListDetailView: View {
                     let cleared = await detailViewModel?.clearChecked() ?? []
                     if !cleared.isEmpty {
                         registerClearCheckedUndo(for: cleared)
+                        await requestReviewIfEarned(clearedCount: cleared.count)
                     }
                 }
             }
@@ -2079,6 +2082,15 @@ struct ListDetailView: View {
         }
         let count = items.count
         undoManager.setActionName("Clear \(count) Checked Item\(count == 1 ? "" : "s")")
+    }
+
+    /// Asks for an App Store rating after a sizeable clear, once the prompt is earned.
+    /// Waits for the confirmation alert to finish dismissing so the system prompt can present.
+    @MainActor
+    private func requestReviewIfEarned(clearedCount: Int) async {
+        guard clearedCount >= ReviewPrompter.minimumClearedItems, ReviewPrompter.consumePrompt() else { return }
+        try? await Task.sleep(for: .seconds(1))
+        requestReview()
     }
 }
 
