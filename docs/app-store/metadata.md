@@ -14,7 +14,12 @@ countries and regions.
 ## App Store Link
 https://apps.apple.com/app/id6760205400
 
+Full US link: https://apps.apple.com/us/app/gather-lists/id6760205400
+
 Apple ID: 6760205400
+
+The public page was confirmed live on 2026-12-01. The app itself is Free; the
+only purchases are the two Gather Lists Pro subscriptions.
 
 ## App Name
 Gather Lists
