@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useShoppingList } from '../hooks/useShoppingList.js';
 import { ShoppingListProvider, findMergeTarget } from './ShoppingListContext.jsx';
 import {
+  addHistoryEntry,
+  addItem,
   createUserStoreDefault,
   fetchListCollaborators,
   fetchUserStoreDefaults,
@@ -15,6 +17,7 @@ import {
   subscribeSharedListRefs,
   subscribeStores,
   subscribeUserCategoryDefaults,
+  updateItem,
 } from '../services/database.js';
 
 vi.mock('./AuthContext.jsx', () => ({
@@ -247,6 +250,74 @@ describe('ShoppingListProvider store scoping and user store defaults', () => {
     expect(screen.getByText('grocery defaults: Kroger, Costco, Target')).toBeInTheDocument();
     expect(screen.getByText('packing defaults: Travel Store, Camp Store')).toBeInTheDocument();
     expect(screen.getByText('defaults count: 5')).toBeInTheDocument();
+  });
+});
+
+describe('ShoppingListProvider reusing a previously used item', () => {
+  const template = { name: 'Milk', category: 'dairy', storeId: null, quantity: 4, unit: 'gal', price: 3.5 };
+  let result;
+
+  const ReuseConsumer = () => {
+    const { actions, activeList } = useShoppingList();
+    return (
+      <div>
+        <div>{`items: ${activeList?.items?.length ?? 0}`}</div>
+        <button
+          type="button"
+          onClick={async () => { result = await actions.addItem('active-list', 'milk', null, template); }}
+        >
+          reuse milk
+        </button>
+      </div>
+    );
+  };
+
+  const setup = (items) => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    result = undefined;
+    localStorage.setItem('gather_last_list_id', 'active-list');
+    subscribeLists.mockImplementation((_userId, callback) => {
+      callback([{ id: 'active-list', name: 'Groceries', type: 'grocery', ownerId: 'user-1', itemCount: items.length }]);
+      return vi.fn();
+    });
+    subscribeSharedListRefs.mockImplementation((_email, callback) => { callback([]); return vi.fn(); });
+    subscribeItems.mockImplementation((_userId, _listId, callback) => { callback(items); return vi.fn(); });
+    subscribeHistory.mockImplementation((_userId, callback) => { callback([]); return vi.fn(); });
+    subscribeStores.mockImplementation((_listId, callback) => { callback([]); return vi.fn(); });
+    subscribeUserCategoryDefaults.mockImplementation((_userId, callback) => { callback([]); return vi.fn(); });
+    fetchListCollaborators.mockResolvedValue([]);
+    fetchUserStoreDefaults.mockResolvedValue([]);
+    addItem.mockResolvedValue('new-item-id');
+    updateItem.mockResolvedValue(undefined);
+    addHistoryEntry.mockResolvedValue(undefined);
+    render(<ShoppingListProvider><ReuseConsumer /></ShoppingListProvider>);
+  };
+
+  it('adds the item with quantity 1 instead of the last-used quantity, keeping other saved fields', async () => {
+    const user = userEvent.setup();
+    setup([]);
+    await waitFor(() => expect(subscribeItems).toHaveBeenCalled());
+
+    await user.click(screen.getByRole('button', { name: /reuse milk/i }));
+
+    await waitFor(() => expect(result).toEqual({ merged: false, itemId: 'new-item-id', quantity: 1 }));
+    expect(addItem).toHaveBeenCalledWith('user-1', 'active-list', expect.objectContaining({
+      name: 'Milk', quantity: 1, unit: 'gal', price: 3.5, category: 'dairy',
+    }));
+    expect(addHistoryEntry).toHaveBeenCalledWith('user-1', 'active-list', 'Milk', expect.objectContaining({ quantity: 1 }));
+  });
+
+  it('bumps an item already on the list by 1, not by the last-used quantity', async () => {
+    const user = userEvent.setup();
+    setup([{ id: 'existing', name: 'Milk', isChecked: false, store: null, quantity: 2 }]);
+    await screen.findByText('items: 1');
+
+    await user.click(screen.getByRole('button', { name: /reuse milk/i }));
+
+    await waitFor(() => expect(result).toEqual({ merged: true, itemId: 'existing', quantity: 3 }));
+    expect(updateItem).toHaveBeenCalledWith('user-1', 'active-list', 'existing', { quantity: 3 });
+    expect(addItem).not.toHaveBeenCalled();
   });
 });
 

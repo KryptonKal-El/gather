@@ -640,10 +640,10 @@ export const ShoppingListProvider = ({ children }) => {
     const listEntry = allLists.find((l) => l.id === listId);
     const listType = listEntry?.type ?? 'grocery';
     const categories = getEffectiveCategories(listEntry, userCategoryDefaults);
-    // When reusing a suggestion, restore its saved fields; otherwise derive defaults.
+    // When reusing a suggestion, restore its saved fields; otherwise derive defaults. Quantity
+    // is the exception: a reused item always comes back as 1, never its last-used amount.
     const category = template?.category ?? (categories ? categorizeItem(name, categories, listType) : null);
     const resolvedStore = storeId ?? template?.storeId ?? null;
-    const addQuantity = template?.quantity ?? 1;
 
     // If the same item is already on the list (unchecked), bump its quantity instead of
     // adding a duplicate row. Only the active list's items are held in memory, which is the
@@ -652,13 +652,13 @@ export const ShoppingListProvider = ({ children }) => {
       ? findMergeTarget(activeItems, name, resolvedStore)
       : null;
     if (existing) {
-      const newQuantity = (existing.quantity ?? 1) + addQuantity;
+      const newQuantity = (existing.quantity ?? 1) + 1;
       await dbUpdateItem(ownerUid, listId, existing.id, { quantity: newQuantity });
       await addHistoryEntry(userId, listId, name, {
         imageUrl: template?.imageUrl ?? null,
         category,
         storeId: resolvedStore,
-        quantity: addQuantity,
+        quantity: 1,
         price: template?.price ?? null,
         unit: template?.unit ?? 'each',
         note: template?.note ?? null,
@@ -673,7 +673,7 @@ export const ShoppingListProvider = ({ children }) => {
       category,
       isChecked: false,
       store: resolvedStore,
-      quantity: addQuantity,
+      quantity: 1,
       price: template?.price ?? null,
       imageUrl: template?.imageUrl ?? null,
       unit: template?.unit ?? 'each',

@@ -28,6 +28,13 @@ attribute of the item — e.g. `brand`, `barcode`, a new default), you MUST also
 `url`, `priority` (the last two added with the Wish List type,
 `20261109120000_add_wish_list_type.sql`, which now holds the latest trigger).
 
+## Quantity is mirrored but NOT restored on reuse
+
+`quantity` is still written to `history`, but re-adding a previously used item
+always uses quantity 1 (and a merge into an existing row bumps by 1) on both web
+and iOS. Restoring the last-used quantity confused users (Dec 2026). Every other
+mirrored field is still restored.
+
 ## Deliberately NOT mirrored (transient / structural / identity)
 
 `is_checked`, `checked_at`, `reminder_sent_at`, `parent_item_id`, `created_by`,

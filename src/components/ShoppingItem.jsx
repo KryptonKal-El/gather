@@ -37,6 +37,8 @@ const formatDueDateLabel = (dateStr) => {
   return `${month} ${day}, ${dateYear}`;
 };
 
+const HIGHLIGHT_DURATION_MS = 1600;
+
 /**
  * A single shopping list item with a compact row and expandable edit panel.
  * The compact row shows image, name (with qty), store/category badges, price,
@@ -44,7 +46,7 @@ const formatDueDateLabel = (dateStr) => {
  * stepper, price input, store/category pickers, and delete button.
  * Field visibility is determined by the list type configuration.
  */
-export const ShoppingItem = ({ item, isChecked = undefined, stores = [], listType = 'grocery', listCategories = null, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, isRestored = false, onRestoreAnimationDone = null, isQuantityBumped = false, onQuantityBumpDone = null, onNavigateToSettings = null, hideStorePill = false, hideCategoryPill = false, hidePriorityPill = false, claimContext = null }) => {
+export const ShoppingItem = ({ item, isChecked = undefined, stores = [], listType = 'grocery', listCategories = null, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, isRestored = false, onRestoreAnimationDone = null, isHighlighted = false, onHighlightDone = null, onNavigateToSettings = null, hideStorePill = false, hideCategoryPill = false, hidePriorityPill = false, claimContext = null }) => {
   const { user } = useAuth();
   const imageSearchSettings = user?.profile?.imageSearchSettings;
   const typeConfig = getTypeConfig(listType);
@@ -87,9 +89,11 @@ export const ShoppingItem = ({ item, isChecked = undefined, stores = [], listTyp
   // Restore animation state
   const [showRestoreAnimation, setShowRestoreAnimation] = useState(isRestored ?? false);
 
-  // Quantity-bump highlight: plays when an existing item's quantity was merged up from a re-add.
-  // Unlike restore, the item is already mounted, so it's driven by the prop flipping to true.
-  const [showQtyBump, setShowQtyBump] = useState(false);
+  // Row highlight: plays when the item was just added from a previously used item, or had its
+  // quantity merged up from a re-add. The row may mount before or after the flag arrives, so
+  // it's driven by the prop rather than by mount.
+  const [showHighlight, setShowHighlight] = useState(false);
+  const wrapperRef = useRef(null);
 
   // Mobile detection (coarse pointer = touch device)
   const [isMobile] = useState(() => {
@@ -113,16 +117,27 @@ export const ShoppingItem = ({ item, isChecked = undefined, stores = [], listTyp
     return () => clearTimeout(timer);
   }, [showRestoreAnimation, onRestoreAnimationDone]);
 
-  // Play the quantity highlight when flagged, then clear it (and tell the parent to drop the flag).
+  // The parent passes a fresh callback each render; reading it through a ref keeps a re-render
+  // mid-highlight from restarting the highlight and scrolling again.
+  const onHighlightDoneRef = useRef(onHighlightDone);
   useEffect(() => {
-    if (!isQuantityBumped) return undefined;
-    setShowQtyBump(true);
+    onHighlightDoneRef.current = onHighlightDone;
+  }, [onHighlightDone]);
+
+  // Scroll to and play the highlight when flagged, then clear it (and tell the parent to drop the flag).
+  useEffect(() => {
+    if (!isHighlighted) return undefined;
+    setShowHighlight(true);
+    wrapperRef.current?.scrollIntoView?.({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'center',
+    });
     const timer = setTimeout(() => {
-      setShowQtyBump(false);
-      onQuantityBumpDone?.();
-    }, 1100);
+      setShowHighlight(false);
+      onHighlightDoneRef.current?.();
+    }, HIGHLIGHT_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [isQuantityBumped, onQuantityBumpDone]);
+  }, [isHighlighted, prefersReducedMotion]);
 
   const storeMap = {};
   for (const s of stores) {
@@ -501,7 +516,8 @@ export const ShoppingItem = ({ item, isChecked = undefined, stores = [], listTyp
 
   return (
     <div
-      className={`${styles.itemWrapper} ${isExiting ? styles.itemExiting : ''} ${showRestoreAnimation ? styles.itemRestored : ''}`}
+      ref={wrapperRef}
+      className={`${styles.itemWrapper} ${isExiting ? styles.itemExiting : ''} ${showRestoreAnimation ? styles.itemRestored : ''} ${showHighlight ? styles.itemHighlighted : ''}`}
       data-item-id={item.id}
       onAnimationEnd={handleAnimationEnd}
     >
@@ -536,8 +552,8 @@ export const ShoppingItem = ({ item, isChecked = undefined, stores = [], listTyp
                   {item.name}
                   {fields.quantity && (
                     (item.unit && item.unit !== 'each')
-                      ? <span className={`${styles.qty} ${showQtyBump ? styles.qtyBump : ''}`}> ({qty} {item.unit})</span>
-                      : qty > 1 && <span className={`${styles.qty} ${showQtyBump ? styles.qtyBump : ''}`}> ({qty})</span>
+                      ? <span className={`${styles.qty} ${showHighlight ? styles.qtyBump : ''}`}> ({qty} {item.unit})</span>
+                      : qty > 1 && <span className={`${styles.qty} ${showHighlight ? styles.qtyBump : ''}`}> ({qty})</span>
                   )}
                 </span>
               </span>
@@ -591,8 +607,8 @@ export const ShoppingItem = ({ item, isChecked = undefined, stores = [], listTyp
                     {item.name}
                     {fields.quantity && (
                       (item.unit && item.unit !== 'each')
-                        ? <span className={`${styles.qty} ${showQtyBump ? styles.qtyBump : ''}`}> ({qty} {item.unit})</span>
-                        : qty > 1 && <span className={`${styles.qty} ${showQtyBump ? styles.qtyBump : ''}`}> ({qty})</span>
+                        ? <span className={`${styles.qty} ${showHighlight ? styles.qtyBump : ''}`}> ({qty} {item.unit})</span>
+                        : qty > 1 && <span className={`${styles.qty} ${showHighlight ? styles.qtyBump : ''}`}> ({qty})</span>
                     )}
                   </span>
                 </span>
@@ -1108,8 +1124,8 @@ ShoppingItem.propTypes = {
   onUpdateItem: PropTypes.func.isRequired,
   isRestored: PropTypes.bool,
   onRestoreAnimationDone: PropTypes.func,
-  isQuantityBumped: PropTypes.bool,
-  onQuantityBumpDone: PropTypes.func,
+  isHighlighted: PropTypes.bool,
+  onHighlightDone: PropTypes.func,
   onNavigateToSettings: PropTypes.func,
   hideStorePill: PropTypes.bool,
   hideCategoryPill: PropTypes.bool,

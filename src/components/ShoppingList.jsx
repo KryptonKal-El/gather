@@ -54,7 +54,7 @@ const collectGroupItems = (group) => {
 };
 
 /** Renders a flat list of ShoppingItem components. */
-const ItemList = ({ items, stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, quantityBumpedItemIds, onQuantityBumpDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext }) => (
+const ItemList = ({ items, stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, highlightedItemIds, onHighlightDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext }) => (
   <>
     {items.map((item) => (
       <ShoppingItem
@@ -66,8 +66,8 @@ const ItemList = ({ items, stores, listType, listCategories, restoredItemIds, on
         listCategories={listCategories}
         isRestored={restoredItemIds?.has(item.id)}
         onRestoreAnimationDone={onRestoreAnimationDone ? () => onRestoreAnimationDone(item.id) : undefined}
-        isQuantityBumped={quantityBumpedItemIds?.has(item.id)}
-        onQuantityBumpDone={onQuantityBumpDone ? () => onQuantityBumpDone(item.id) : undefined}
+        isHighlighted={highlightedItemIds?.has(item.id)}
+        onHighlightDone={onHighlightDone ? () => onHighlightDone(item.id) : undefined}
         onToggle={() => onToggle(item)}
         onRemove={() => onRemove(item.id)}
         onUpdateCategory={onUpdateCategory}
@@ -84,8 +84,8 @@ const ItemList = ({ items, stores, listType, listCategories, restoredItemIds, on
 );
 
 /** Renders a group recursively — depth 0 = prominent collapsible card, depth 1+ = small sub-header. */
-const GroupRenderer = ({ group, depth = 0, collapsedGroups, onToggleGroup, stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, quantityBumpedItemIds, onQuantityBumpDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext }) => {
-  const itemProps = { stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, quantityBumpedItemIds, onQuantityBumpDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext };
+const GroupRenderer = ({ group, depth = 0, collapsedGroups, onToggleGroup, stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, highlightedItemIds, onHighlightDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext }) => {
+  const itemProps = { stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, highlightedItemIds, onHighlightDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext };
 
   const allItems = collectGroupItems(group);
   const count = group.type === 'rsvp' ? allItems.reduce((sum, item) => sum + (item.quantity ?? 1), 0) : allItems.length;
@@ -166,8 +166,8 @@ export const ShoppingList = ({
   onClearChecked,
   restoredItemIds = null,
   onRestoreAnimationDone = null,
-  quantityBumpedItemIds = null,
-  onQuantityBumpDone = null,
+  highlightedItemIds = null,
+  onHighlightDone = null,
   onNavigateToSettings = null,
   claimContext = null,
 }) => {
@@ -260,7 +260,7 @@ export const ShoppingList = ({
   const hideCategoryPill = groupLevels.includes('category');
   const hidePriorityPill = groupLevels.includes('priority');
 
-  const itemProps = { stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, quantityBumpedItemIds, onQuantityBumpDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext };
+  const itemProps = { stores, listType, listCategories, restoredItemIds, onRestoreAnimationDone, highlightedItemIds, onHighlightDone, getEffectiveChecked, onToggle, onRemove, onUpdateCategory, onUpdateStore, onUpdateItem, onNavigateToSettings, hideStorePill, hideCategoryPill, hidePriorityPill, claimContext };
   const groupProps = { collapsedGroups, onToggleGroup: handleToggleGroup, ...itemProps };
 
   return (
@@ -424,8 +424,8 @@ ShoppingList.propTypes = {
   onClearChecked: PropTypes.func.isRequired,
   restoredItemIds: PropTypes.instanceOf(Set),
   onRestoreAnimationDone: PropTypes.func,
-  quantityBumpedItemIds: PropTypes.instanceOf(Set),
-  onQuantityBumpDone: PropTypes.func,
+  highlightedItemIds: PropTypes.instanceOf(Set),
+  onHighlightDone: PropTypes.func,
   onNavigateToSettings: PropTypes.func,
   claimContext: PropTypes.object,
 };

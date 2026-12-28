@@ -117,14 +117,14 @@ test.describe.serial('Typing suggestions with stores', () => {
 
     // The store group header carries the store name. The add merges into the row
     // already under store A, so nothing lands in a "no store" group. A suggestion
-    // re-adds its saved quantity, which the history trigger synced to 2, so 2 + 2.
+    // always adds 1, never its saved quantity (synced to 2 by the history trigger), so 2 + 1.
     const storeAGroup = page
       .locator('section, div')
       .filter({ has: page.getByRole('heading', { name: STORE_A }) })
       .first();
     const storeARows = storeAGroup.locator('[class*="itemWrapper"]').filter({ hasText: ITEM_NAME });
     await expect(storeARows).toHaveCount(1);
-    await expect(storeARows).toContainText('(4)');
+    await expect(storeARows).toContainText('(3)');
     await expect(page.locator('[class*="itemWrapper"]').filter({ hasText: ITEM_NAME })).toHaveCount(1);
   });
 
