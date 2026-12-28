@@ -171,10 +171,12 @@ The app does not operate in a regulated industry. Recipe and product data comes 
 ```
 
 ## What's New in This Version
-Version 1.0.1 (build 147 uploaded to TestFlight 2026-12-18, not yet submitted):
+Version 1.0.1 (build 148 uploaded to TestFlight 2026-12-28, not yet submitted):
 
 ```
 • Shake to undo now works in your lists. Cross off, delete or clear items by mistake, then shake your iPhone to bring them back.
+• Adding an item you've bought before now starts at a quantity of 1, and the list scrolls to it and highlights it so you can see where it landed.
+• Links to a shared list now open that list instead of the last one you viewed.
 ```
 
 Version 1.0:
