@@ -115,6 +115,11 @@ struct GatherListsApp: App {
             return
         }
         
+        if scheme == "https" {
+            handleUniversalLink(url)
+            return
+        }
+
         // Handle gather:// auth deep links (OAuth callbacks, email confirmation)
         if scheme == "gather" {
             let urlString = url.absoluteString
@@ -131,6 +136,17 @@ struct GatherListsApp: App {
         }
     }
     
+    /// Handles universal links (e.g., https://gatherlists.com/app/list/{listId} from share invite emails).
+    private func handleUniversalLink(_ url: URL) {
+        let components = url.pathComponents.filter { $0 != "/" }
+        guard components.count == 3,
+              components[0] == "app",
+              components[1] == "list",
+              let listId = UUID(uuidString: components[2]) else { return }
+        notificationService.setPendingItem(nil)
+        notificationService.pendingListId = listId
+    }
+
     /// Handles widget deep links (e.g., gatherlists://list/{listId}, optionally with ?item={itemId}).
     private func handleWidgetDeepLink(_ url: URL) {
         let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))

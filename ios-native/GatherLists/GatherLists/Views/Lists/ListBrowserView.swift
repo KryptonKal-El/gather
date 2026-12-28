@@ -13,6 +13,10 @@ struct ListBrowserView: View {
     @State private var showDeleteConfirm = false
     @State private var navigationPath = NavigationPath()
     @State private var pendingDeepLinkId: UUID?
+    @State private var linkedListTask: Task<Void, Never>?
+    // Once a link or notification has asked for a list, last-list restore must not
+    // push the old list on top of it.
+    @State private var hasRequestedLinkedList = false
     // Remembers whether the user left off inside a list detail (vs the browser),
     // so a relaunch restores the same screen.
     @AppStorage("gather.listDetailOpen") private var listDetailOpen = true
@@ -169,7 +173,7 @@ struct ListBrowserView: View {
             navigateToList(id: listId)
             notificationService.pendingListId = nil
         }
-        .onChange(of: viewModel?.allLists.count) { _, _ in
+        .onChange(of: viewModel?.allLists.map(\.id)) { _, _ in
             if let deferredId = pendingDeepLinkId {
                 navigateToList(id: deferredId)
             }
@@ -180,9 +184,11 @@ struct ListBrowserView: View {
                   newId != oldId,
                   let vm = viewModel,
                   vm.allLists.contains(where: { $0.id == newId }),
-                  navigationPath.count == 0
+                  navigationPath.count == 0,
+                  !hasRequestedLinkedList,
+                  notificationService.pendingListId == nil
             else { return }
-            navigateToList(id: newId)
+            navigateToList(id: newId, isRestoringLastList: true)
         }
         .onChange(of: navigationPath.count) { _, newCount in
             // Track whether a list detail is open so the choice survives relaunch.
@@ -349,6 +355,8 @@ struct ListBrowserView: View {
         .padding()
     }
     
+    private static let linkedListRetryDelays: [Duration] = [.zero, .seconds(1), .seconds(2), .seconds(4)]
+
     private func initializeViewModelIfNeeded() {
         guard viewModel == nil else { return }
         guard let user = authViewModel.currentUser else { return }
@@ -364,16 +372,43 @@ struct ListBrowserView: View {
         }
     }
     
-    private func navigateToList(id: UUID) {
+    private func navigateToList(id: UUID, isRestoringLastList: Bool = false) {
+        if !isRestoringLastList {
+            hasRequestedLinkedList = true
+        }
         guard let vm = viewModel,
               let list = vm.allLists.first(where: { $0.id == id }) else {
-            pendingDeepLinkId = id
+            if pendingDeepLinkId != id {
+                pendingDeepLinkId = id
+                waitForLinkedList(id: id)
+            }
             return
         }
         pendingDeepLinkId = nil
+        linkedListTask?.cancel()
         navigationPath = NavigationPath()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             navigationPath.append(list)
+        }
+    }
+
+    /// A list that was only just shared may not have reached this device yet,
+    /// so refetch a few times before giving up on a link to it.
+    private func waitForLinkedList(id: UUID) {
+        linkedListTask?.cancel()
+        linkedListTask = Task {
+            for delay in Self.linkedListRetryDelays {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, pendingDeepLinkId == id else { return }
+                await viewModel?.refresh()
+                guard !Task.isCancelled, pendingDeepLinkId == id else { return }
+                if viewModel?.allLists.contains(where: { $0.id == id }) == true {
+                    navigateToList(id: id)
+                    return
+                }
+            }
+            pendingDeepLinkId = nil
+            toastController.show("Couldn't open that list. Check you're signed in with the email it was shared with.", variant: .error)
         }
     }
 

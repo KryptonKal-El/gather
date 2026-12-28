@@ -9,6 +9,7 @@ import { useUndo } from './context/UndoContext.jsx';
 import { useToast } from './context/ToastContext.jsx';
 import { useIsMobile } from './hooks/useIsMobile.js';
 import { useMobileNav } from './hooks/useMobileNav.js';
+import { useListLink } from './hooks/useListLink.js';
 import { usePendingToggles } from './hooks/usePendingToggles.js';
 import { usePWAInstall } from './hooks/usePWAInstall.js';
 import { getSuggestions } from './services/suggestions.js';
@@ -143,6 +144,16 @@ export const App = () => {
       actions.selectList(openListId);
     }
   }, [isMobile, openListId, actions]);
+
+  const handleOpenLinkedList = useCallback((listId) => {
+    if (isMobile) {
+      handleTabChange('lists');
+      handleOpenList(listId);
+    } else {
+      actions.selectList(listId);
+    }
+  }, [isMobile, handleTabChange, handleOpenList, actions]);
+  useListLink(state.lists, handleOpenLinkedList);
 
   // If a restored open list no longer exists (deleted, or access removed), drop
   // back to the Lists browser instead of getting stuck on a missing detail.
